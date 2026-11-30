@@ -28,7 +28,7 @@ def test_svgs_seguros_e_leves(saida):
         assert not re.search(r'<script|foreignObject|\son\w+=|@import|@font-face', t), a.name
         assert not [u for u in re.findall(r'(?:href|src)="([^"]*)"|url\(([^)]*)\)', t) if not ''.join(u).startswith('data:image/webp')], a.name
         assert len(t) <= 250_000, (a.name, len(t))
-        assert 'infinite' not in t, a.name
+        assert ('infinite' in t) == a.stem.startswith('capa'), a.name
         if 'animation:' in t: assert 'prefers-reduced-motion' in t
 
 def test_peso_por_visita(saida):
@@ -68,3 +68,17 @@ def test_cidade_nos_verdes_do_github_e_torre_baixa(saida):
     for c in ('#39d353', '#26a641', '#006d32', '#0e4429'): assert c in t
     assert '#f0371f' not in t
     assert desenho.TORRE[0] <= 1080 * .2 and desenho.TORRE[1] <= 1080 * .2
+
+
+def test_feixe_de_luz_invisivel_parado(saida):
+    import re as r
+    for s in ('capa', 'capa-m'):
+        ls = r.findall(r'<path class="l"[^>]*>', (saida / f'{s}.svg').read_text())
+        assert len(ls) >= 40 and all('opacity="0"' in l for l in ls)
+
+
+def test_feixe_em_passos_sincronizados(saida):
+    t = (saida / 'capa.svg').read_text()
+    atrasos = [float(a) for a in re.findall(r'class="l"[^>]*animation-delay:([\d.]+)s', t)]
+    assert all(abs((a - 2.6) / .12 - round((a - 2.6) / .12)) < 1e-6 for a in atrasos)
+    assert max(atrasos) - min(atrasos) + .72 <= 3 and 'l 18s steps(1) infinite' in t

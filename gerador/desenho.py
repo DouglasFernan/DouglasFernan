@@ -41,12 +41,13 @@ def svg(nome,w,h,fundo,corpo,css='',esq=0,dirt=0):
 def altura(n,mx,h,e=.6): return h*(n/mx)**e if n else 0
 def tom(cor,k): return '#'+''.join(f'{int(int(cor[i:i+2],16)*k):02x}' for i in (1,3,5))
 VERDE=('#0e4429','#006d32','#26a641','#39d353'); FUNDO='#0d1117'; CINZA='#9198a1'; TORRE=(190,150)
+LUZ=''.join(f'{i/1.5:.4f}%{{opacity:{o}}}' for i,o in enumerate((.16,.45,.62,.34,.14,0)))
 def cor_dia(n):
     vs=sorted(d['n'] for d in D['dias'] if d['n'])
     return VERDE[min(3,sum(n>=vs[len(vs)*k//4] for k in (1,2,3)))]
 def cidade(m,x,oy):
     wx,wy,dx,dy=(10.1,4.2,-14,8.5) if m else (18.2,5.2,-17,9.5); H=TORRE[m]
-    ox=x+7*-dx; d0=dt.date.fromisoformat(D['dias'][0]['d']); off=(d0.weekday()+1)%7; meses=set(); grupos={}; rot=''
+    ox=x+7*-dx; d0=dt.date.fromisoformat(D['dias'][0]['d']); off=(d0.weekday()+1)%7; meses=set(); grupos={}; luz={}; rot=''
     P=lambda *q:'M'+'L'.join(f'{u:.1f} {v:.1f}' for u,v in q)+'Z'
     W=(N+off+6)//7; p=.7; e0=8 if m else 12
     q=[(ox+a*wx+b*dx,oy+a*wy+b*dy) for a,b in ((-p,-.4),(W+p,-.4),(W+p,7.4),(-p,7.4))]
@@ -58,13 +59,14 @@ def cidade(m,x,oy):
         g=.84; a,b,e,f=wx*g,wy*g,dx*g,dy*g
         cor=cor_dia(d['n']) if d['n'] else '#232a33'
         if i==pico: cor='#7ee787'
+        if z: luz.setdefault(s,[]).append(P((px,py-z),(px+a,py+b-z),(px+a,py+b),(px+a+e,py+b+f),(px+e,py+f),(px+e,py+f-z)))
         blk=f'<path fill="{cor}" d="{P((px,py-z),(px+a,py+b-z),(px+a+e,py+b+f-z),(px+e,py+f-z))}"/>'
         if z: blk+=f'<path fill="{tom(cor,.86)}" d="{P((px+e,py+f-z),(px+a+e,py+b+f-z),(px+a+e,py+b+f),(px+e,py+f))}"/><path fill="{tom(cor,.58)}" d="{P((px+a,py+b-z),(px+a+e,py+b+f-z),(px+a+e,py+b+f),(px+a,py+b))}"/>'
         grupos.setdefault(s,[]).append(f'<g data-dia="{d["d"]}">{blk}</g>')
         if i==pico: marca=txt(f'{MX} on {t.strftime("%b")} {t.day}',px+(a+e)/2,py-z-(16 if m else 20),28 if m else 28,700,PAPER,'middle')
         if t.day==1 and t.strftime('%b%Y') not in meses and not (m and t.month%2):
             meses.add(t.strftime('%b%Y')); rot+=txt(t.strftime('%b'),ox+s*wx+7*dx+4,oy+s*wy+7*dy+(54 if m else 56),27 if m else 25,500,CINZA,'middle')
-    return base+''.join(f'<g class="t" style="animation-delay:{s*.03:.2f}s">'+''.join(v)+'</g>' for s,v in grupos.items())+f'<g class="t" style="animation-delay:1.8s">{marca}</g>'+rot
+    return base+''.join(f'<g class="t" style="animation-delay:{s*.03:.2f}s">'+''.join(v)+(f'<path class="l" opacity="0" fill="#e6ffec" style="animation-delay:{2.6+s//3*.12:.2f}s" d="{"".join(luz[s])}"/>' if s in luz else '')+'</g>' for s,v in grupos.items())+f'<g class="t" style="animation-delay:1.8s">{marca}</g>'+rot
 def capa(m):
     w,h=(720,1120) if m else (1200,1090); x=40 if m else 52; f=(w-2*x)/larg('Fernandes',1,900)*.985
     c=txt('Douglas',x-f*.03,f*.93 if not m else 138,f,900,PAPER)+txt('Fernandes',x-f*.03,f*1.74 if not m else 254,f,900,PAPER)
@@ -73,7 +75,7 @@ def capa(m):
     c+=cidade(m,x+8,(560 if m else 668))
     if m: c+=txt(f"{D['total']:,}",x-4,1010,110,900,PAPER)+txt('contributions in the last year',x,1064,34,500,CINZA)
     else: c+=txt(f"{D['total']:,}",x-6,990,130,900,PAPER)+txt('contributions in the last year',x,1044,34,500,CINZA)
-    svg('capa'+('-m' if m else ''),w,h,FUNDO,c,'.t{animation:t .6s cubic-bezier(.16,1,.3,1) both}@keyframes t{from{opacity:0;transform:translateY(18px)}}')
+    svg('capa'+('-m' if m else ''),w,h,FUNDO,c,'.t{animation:t .6s cubic-bezier(.16,1,.3,1) backwards}@keyframes t{from{opacity:0;transform:translateY(18px)}}.l{animation:l 18s steps(1) infinite}@keyframes l{'+LUZ+'}')
 def areas(itens,x,y,w,h):
     if len(itens)==1: return [(itens[0][0],x,y,w,h)]
     p=itens[0][1]/sum(v for _,v in itens)
