@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+.pytest_cache/
+saida/
+dados.json
+index.html
+dados*.json
